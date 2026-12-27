@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>逃げろ！バックショット</title>
+<meta name="claude:search" content="後ろに下がりながら撃つ「バックショット」だけで、追ってくる1人のスプリンターから逃げ続けるミニゲーム。相手を押して狙い、指を離すと撃ちながら反対側へ下がる。当てるとゲージが溜まり、時間を止められる。突進をジャストショットで弾くと5秒間、二丁拳銃になる。500mからは普通の弾で止まらないタックル、1000mからは2連続タックルと、影が3拍鳴ってから目の前に瞬間移動してくる奇襲、2000mからはリズム違いの奇襲とウサギ投げもある。3000mでゴールするモードと、どこまでも逃げ続けるエンドレスモードがある。柱に背中をぶつけると下がれない。進んだ距離で大理石の回廊、ネオン街、南の島、鳥居の参道などに景色が変わる。見下ろし型のアクション、サバイバル、反射神経ゲーム。">
+<meta name="description" content="撃って下がって逃げ続けるミニゲーム。3000mのゴールを走りきるか、エンドレスでどこまで逃げられるか。">
+<meta property="og:title" content="逃げろ！バックショット"><meta property="og:description" content="撃って下がって逃げ続けるミニゲーム。3000mのゴールを走りきるか、エンドレスでどこまで逃げられるか。"><meta property="og:type" content="website"><meta property="og:url" content="https://zawasuo-crypto.github.io/backshot/">
+<meta name="theme-color" content="#2a0f24">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#2a0f24;color:#fff;font:700 16px/1.6 'Hiragino Sans','Yu Gothic',sans-serif;overflow:hidden;overscroll-behavior:none}
+main{position:fixed;inset:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.big{font-family:'Dela Gothic One','Hiragino Sans',sans-serif;font-weight:400}
+#hud{position:absolute;inset:0;pointer-events:none;padding:max(12px,env(safe-area-inset-top)) 14px 0;display:flex;justify-content:space-between;align-items:flex-start;visibility:hidden}
+.play #hud{visibility:visible}
+#time{font-size:42px;line-height:1;text-shadow:0 3px 0 #2a0f24,0 0 10px #2a0f24;font-variant-numeric:tabular-nums}
+#time small{font-size:20px}#time.over{color:#ffe14d}
+#goal{margin-top:8px;width:fit-content;padding:3px 9px;border-radius:6px;background:#2a0f24d9;color:#fff;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}#goal:empty{display:none}
+#goal.near{background:#ffe14d;color:#2a0f24;font-size:16px;animation:ready .5s ease-in-out infinite alternate;transform-origin:left}#goal.over{background:#ffe14d;color:#2a0f24}@media(prefers-reduced-motion:reduce){#goal{animation:none!important}}
+#hud button{pointer-events:auto}
+button{font:inherit;color:#fff;border:0;cursor:pointer;border-radius:12px;min-height:46px;padding:8px 16px;background:#5b2550}
+button:focus-visible{outline:3px solid #ffe14d;outline-offset:2px}
+#call{position:absolute;left:0;right:0;top:19%;text-align:center;pointer-events:none;font-size:clamp(30px,10vw,54px);line-height:1.1;opacity:0;-webkit-text-stroke:8px #2a0f24;paint-order:stroke fill}
+#ult{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:max(20px,calc(env(safe-area-inset-bottom) + 8px));width:92px;height:92px;padding:0;border-radius:50%;display:none;place-items:center;font-size:17px;font-weight:400;touch-action:none;background:conic-gradient(#7df0ff var(--g,0%),#2a0f2499 0);box-shadow:0 0 0 4px #2a0f24;color:#cdb9cf}
+.play #ult{display:grid}#ult:disabled{pointer-events:none;opacity:.72}#ult span{display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:#4a1c42}
+#ult.full{color:#24101f;box-shadow:0 0 0 4px #fff,0 0 22px 6px #7df0ff;animation:ready .7s ease-in-out infinite alternate}#ult.full span{background:#7df0ff}#ult.on{color:#fff}
+@keyframes ready{to{transform:scale(1.09)}}@media(prefers-reduced-motion:reduce){#ult{animation:none!important}}
+#hint{position:absolute;left:16px;right:16px;top:calc(19% + 66px);text-align:center;pointer-events:none;opacity:0;transition:opacity .3s;font-size:17px;text-shadow:0 0 6px #2a0f24,0 2px 0 #2a0f24,0 0 12px #2a0f24}
+#hint.on{opacity:1}
+.panel{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;padding:max(16px,env(safe-area-inset-top)) 20px max(22px,env(safe-area-inset-bottom));text-align:center;overflow:auto;background:linear-gradient(#2a0f2400 0,#2a0f24d9 52%,#2a0f24)}
+.panel>*{width:min(100%,400px);margin:0;flex:none}
+.title #title,.over #over,.pause #pause{display:flex}
+#over{background:#2a0f24d9;justify-content:center}#pause{background:#2a0f24d9;justify-content:center}
+h1{font-size:clamp(32px,11.2vw,50px);line-height:1.12;white-space:nowrap;font-weight:400;text-shadow:0 5px 0 #a80d31}
+#howp{background:#2a0f24;justify-content:center;z-index:5}#howp.on{display:flex}#howv{width:auto;max-width:100%;height:auto;flex:0 1 auto;min-height:0;max-height:calc(100% - 80px);aspect-ratio:9/16;border-radius:12px;background:#000}
+.go{background:#e3123f;font-size:23px;min-height:62px;box-shadow:0 5px 0 #8d0a28}.go:active{transform:translateY(4px);box-shadow:0 1px 0 #8d0a28}
+.modes{display:flex;gap:10px}.modes .go{flex:1;padding:8px 4px;font-size:21px;line-height:1.25;white-space:nowrap}.modes small{display:block;font:700 13px/1.5 'Hiragino Sans','Yu Gothic',sans-serif;color:#ffe3ee}#startg{background:#ffc21f;color:#2a0f24;box-shadow:0 5px 0 #a86d00}#startg:active{box-shadow:0 1px 0 #a86d00}#startg small{color:#4a2410}
+.how{display:grid;gap:3px;font-size:clamp(13px,3.75vw,15px);color:#ffe3ee}.how b{color:#ffe14d}.how .slam{font-size:1.08em;white-space:nowrap}.how .slam b{font-weight:900}
+.row{display:flex;gap:10px}.row button{flex:1;font-size:15px;padding:8px}
+.fine{font-size:13px;font-weight:400;color:#d9b9cd;line-height:1.5}
+#result{font-size:clamp(56px,20vw,84px);line-height:1;color:#ffe14d}#result small{font-size:.42em}
+#stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}#stats div{background:#5b2550;border-radius:12px;padding:8px;font-size:13px}#stats b{display:block;font-size:25px;line-height:1.2}
+#rec{color:#ffe14d;font-size:20px}
+</style></head>
+<body><main id="game" class="title">
+<canvas id="view" aria-label="ゲーム画面"></canvas>
+<div id="hud"><div><div id="time" class="big">0<small>m</small></div><div id="goal"></div></div><button id="stop">一時停止</button></div>
+<button id="ult" class="big" disabled><span>時止め</span></button>
+<div id="call" class="big" aria-hidden="true"></div><div id="hint" role="status"></div>
+<section id="title" class="panel">
+<h1 class="big">逃げろ！<br>バックショット</h1>
+<div class="how"><span>相手を<b>押して狙い</b>、<b>離すと発射</b>＆後ろへ下がる</span><span>背中に<b>柱</b>があると下がれない！</span><span>触られる寸前に撃つと<b>ジャストショット</b>！</span><span class="slam"><b>！</b>の突進は、<b>ジャストショットで弾け！！！</b></span><span>成功したら<b>5秒間、二丁拳銃</b>！</span><span>当てるとゲージが溜まり、満タンで<b>時止め</b></span></div>
+<div class="modes"><button id="startg" class="go big">ゴール<small id="bestg"></small></button><button id="start" class="go big">エンドレス<small id="beste"></small></button></div>
+<div class="row"><button id="howb">遊び方動画</button><button id="snd"></button><button id="fxb"></button></div>
+<p class="fine">#コンパス【戦闘摂理解析システム】の非公式ファンゲームです。</p>
+</section>
+<section id="howp" class="panel" role="dialog" aria-label="遊び方動画"><video id="howv" src="howto.mp4" poster="howto.jpg" controls playsinline preload="none"></video><button id="howx" class="go big">とじる</button></section>
+<section id="over" class="panel"><p id="mode" class="fine"></p><h2 id="head" class="big" style="font-weight:400;font-size:30px">つかまった！</h2><div id="result" class="big"></div><div id="rec" class="big"></div><div id="stats"></div><button id="again" class="go big">もう1回！</button><div class="row"><button id="copy">結果をコピー</button><button id="home">タイトル</button></div></section>
+<section id="pause" class="panel"><h2 class="big" style="font-weight:400;font-size:30px">一時停止中</h2><button id="resume" class="go big">つづける</button><button id="quit">やめる</button></section>
+</main>
+<script src="sound.js"></script><script src="game.js"></script></body></html>
